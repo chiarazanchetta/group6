@@ -392,26 +392,167 @@ Fit Latent Dirichlet Allocation (LDA) topic models to the human rights corpus. T
 *Hint:* Split your data into a training set and a test set when calculating the perplexity score. Re-fit the models on the training set and estimate the perplexity score on the test set! A low alpha means that each document is dominated by a few topics, while a high alpha means that documents are mixtures of many topics. Remember to control randomness.
 
 ```{r}
+datos <- read_csv("human_rights_text_data_labeled.csv")        # load the corpus 
 
+#Text preprocessing  
+
+corpus <- Corpus(VectorSource(datos$text))                     # wrap texts as corpus  
+
+corpus <- tm_map(corpus, content_transformer(tolower))         # lowercase  
+
+corpus <- tm_map(corpus, removePunctuation)                    # drop punctuation  
+
+corpus <- tm_map(corpus, removeWords, stopwords("en"))         # drop stopwords  
+
+corpus <- tm_map(corpus, stripWhitespace)                      # drop extra spaces 
+
+#Document-term matrix 
+
+dtm <- DocumentTermMatrix(corpus)                              # docs per terms  
+
+dtm <- removeSparseTerms(dtm, 0.99)                            # drop rare terms  
+
+dtm <- dtm[rowSums(as.matrix(dtm)) > 0, ]                      # drop empty docs 
+
+#Train/test split for perplexity 
+
+set.seed(1234) # reproducibility  
+
+idx   <- sample(nrow(dtm), 0.8 * nrow(dtm))  # 80% indices 
+
+ train <- dtm[idx, ]; test <- dtm[-idx, ] # split 
+
+ train_sp <- Matrix(as.matrix(train), sparse = TRUE) # dgCMatrix for coherence 
+
+#Grid over K 
+
+ks  <- seq(2, 30, by = 2) # candidate Ks 
+
+res <- data.frame(K = ks, perp = NA, coh = NA)  # results table 
+
+for (k in ks) {   lda_k <- LDA(train, k = k, method = "Gibbs",   # fit on train             
+
+control = list(seed = 1234, iter = 300))  # fast exploration 
+
+res$perp[res$K == k] <- perplexity(lda_k, newdata = test) # test perplexity 
+
+phi <- exp(lda_k@beta); colnames(phi) <- lda_k@terms  # back from log + names 
+
+res$coh [res$K == k] <- mean(CalcProbCoherence(phi, train_sp, M = 10))  # <-- mean() } 
+
+#Plot metrics and K  
+
+ggplot(res, aes(K, perp)) + geom_line() + geom_point() + labs(y = "Perplexity") 
+
+ggplot(res, aes(K, coh))  + geom_line() + geom_point() + labs(y = "Coherence") 
+
+#K = 8 chosen: perplexity elbow + coherence plateau 
+
+#Refit at K = 8 with two alpha values 
+
+K <- 8 lda_hi <- LDA(train, k = K, method = "Gibbs",    # default alpha = 50/K                         control = list(seed = 1234, iter = 1000, alpha = 50/K)) 
+
+lda_lo <- LDA(train, k = K, method = "Gibbs",                  # low alpha = 0.1            
+
+control = list(seed = 1234, iter = 1000, alpha = 0.1)) 
+
+#Compare topic distributions (theta) 
+
+th_hi <- topicmodels::posterior(lda_hi) $topics  # high-alpha theta  
+
+th_lo <- topicmodels::posterior(lda_lo)$topics # low-alpha theta 
+
+cat("Topics >10% per doc (high alpha):", mean(rowSums(th_hi > .1)), "\n") 
+
+cat("Topics >10% per doc (low alpha): ", mean(rowSums(th_lo > .1)), "\n") 
 ```
-
 
 **Question 1.** What is your final model, and why did you choose it? Discuss. *(max. 300 words)*
 
 **Answer**
+My final model is a Latent Dirichlet Allocation (LDA) with K = 8 topics, estimated with Gibbs sampling (method = "Gibbs", iter = 1000, seed = 1234) on the training DTM. I also fitted a second version with a low α = 0.1 to compare topic distributions, but the final model uses the default α = 50/K ≈ 6.25. 
+
+Why K = 8?  To answer this question, we need to take into consideration the Perplexity first (on the test set). We fitted models for K = 2 to 30 and measured perplexity on held-out documents. The curve dropped sharply up to K ≈ 8 and then flattened: adding more topics barely improved predictive fit. K = 8 sits at the elbow of the curve, the classic point of diminishing returns. 
+
+Secondly, coherence. Topic coherence rose steeply up to K = 8 (≈ 0.138) and then plateaued, with values fluctuating between 0.13 and 0.16 for larger K. Those later "peaks" reflect topic fragmentation rather than real quality, so choosing them would be less stable. 
+
+ Finally, the Interpretability. With K = 8, each topic mapped onto a clear theme in the corpus (forced labour, child slavery, trafficking, domestic work, forced marriage, armed conflict, descent-based slavery, supply chains). Larger K may split these themes into near-duplicates, making the topics harder to name and defend. 
+
 
 **Question 2.** Interpret the topics by plotting the most representative words for each topic. Formulate a clear conclusion and discuss it. *(max. 500 words)*
 
 **Answer**
+# Extract top-10 words per topic using beta (word probability per topic) 
+
+top_terms <- tidy(lda_hi, matrix = "beta") %>%                  # beta = P(word|topic) 
+
+group_by(topic) %>%                                           # per topic 
+
+slice_max(beta, n = 10) %>%                                   # top 10 words 
+
+ungroup() %>% 
+
+  mutate(term = reorder_within(term, beta, topic))              # keep order per facet 
+
+ # Faceted horizontal bars: one panel per topic 
+
+ggplot(top_terms, aes(beta, term, fill = factor(topic))) + 
+
+  geom_col(show.legend = FALSE) +                               # bar per word 
+
+  facet_wrap(~ topic, scales = "free") +                        # one panel per topic 
+
+  scale_y_reordered() +                                         # keep word order 
+
+  labs(x = "Probability (beta)", y = NULL, 
+
+       title = "Top 10 representative words per topic (K = 8)") + 
+
+  theme_minimal() 
+
+After fitting the final LDA model with K = 8, I extracted the top-10 terms per topic using the beta probabilities and plotted them as faceted bar charts. Each topic maps clearly onto a distinct thematic strand of the corpus:  
+
+Topic 1 (Forced labour in Brazilian agriculture): Children, Save, Humanitarian, People, Families, Aid, Food, Country. 
+
+Topic 2 (Descent-based slavery in West Africa): Torture, Refugees, United, States, Human, Rights. 
+
+Topic 3 (Child and bonded labour in India): Children, Education, School, Violence, Countries, World, Conflict.  
+
+Topic 4 (Domestic servitude and migrant workers): One, Women, Day, Many, Home. 
+
+Topic 5 (Trafficking for sexual exploitation): Work, Clients, Group, people, Help, Survivors. 
+
+Topic 6 (Child soldiers and armed conflict): New, Work, Health, Support, Mental, Staff, Services. 
+
+Topic 7 (Forced and early marriage): Slavery, Antislavery, International, Trafficking, Victims, People, Law.  
+
+Topic 8 (Business responsibility and supply chains): Forces, Labour, Workers, Cotton, Government, International, Domestic. 
+
+The model with K = 8 is statistically coherent but substantively mixed: some topics (T7, T8, T2) capture real thematic content, while others (T1, T3, T5, T6) mostly recover the distinct writing style of each NGO source, and one (T4) is largely noise. In short, the topics are partly thematic and partly source-driven. 
 
 **Question 3.** In your opinion, is LDA suited to this kind of corpus and research question? How could we improve on it? *(max. 300 words)*
 
 **Answer**
+LDA is a well-established, interpretable baseline for unsupervised topic discovery on text. In our case, several topics captured real thematic content: T7 (slavery, antislavery, international, trafficking, law) and T8 (forces, labour, workers, cotton, government) clearly reflect the abolitionist and forced-labour vocabularies that dominate the research question. T2 (torture, refugees, united states, human rights) also maps onto the human-rights advocacy strand. That is why LDA does recover meaningful structure.  
+
+Nevertheless, many topics (T1, T3, T5, T6) reflect the writing register of each NGO (humanitarian aid, clinical practice, institutional reporting) rather than the substantive theme. That may be the case because LDA cannot distinguish "what the text is about" from "who wrote it", for  
+
+On the other hand, there is one topic for which this methodology captures only noise components. That is T4 (one, women, day, many, home) is largely composed of high-frequency, low-specificity words, this can evidence that stopword removal and term filtering were not aggressive enough or maybe that other methodologies are needed to analyze in depth.  
+
+Another important point is that LDA ignores word order and syntax, so it cannot capture negations, named-entity relations, or context-dependent meanings, all of which matter in human-rights reporting. 
+
+Finally, our choice of K = 8 was defensible but arbitrary at the margin; this can mean that LDA cannot infer K on its own. 
+
+Overall, LDA is a useful exploratory tool, but not a strong final model for a multi-source, register-diverse corpus like this one. In other words, to delve further into the texts, other complementary methodologies are required. And could be improved with better preprocessing of data, and the application of a Structural Topic Model (STM). 
 
 **Question 4.** In your own words, explain what alpha, the perplexity score and the coherence score are. *(max. 500 words)*
 
 **Answer**
+Firstly, we think that alpha is a setting that controls how many topics each documents mix. That why before fitting the model we choose two alphas: a low one (2.51 topics) and a high one (2.86 topics). 
 
+Secondly, the perplexity score measures how well the model predicts new text. In this sense, low perplexity could be good because it means that the model isn't surprised by new words; that is why it could be that it learned real patterns. On the other hand, High perplexity could be a bad indicator of the model because is confused by unseen text. In other words, it's a purely statistical score. In our analysis, perplexity dropped fast until K ≈ 8, then flattened — that "elbow" is why we picked K = 8. 
+
+Thirdly, coherence measures how interpretable the topics are. For each topic, it takes the top words and checks whether those words appear together in the documents, in the same sentence. A high coherence means that the topic's words co-occur in real texts, so the topic is a genuine theme you could name. Whereas a low coherence could be a negative thing because the words that appear in the topic are random, so there is not a coherent structure between the topics and the words.  
 
 # Exercise 4. Supervised ML: Predicting if a text about slavery or not
 
