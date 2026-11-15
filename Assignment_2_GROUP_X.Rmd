@@ -720,80 +720,61 @@ majority_baseline #display
 
 **Answer**
 The outcome can be interpreted as reasonably unbalanced: data set is composed of 594 slavery-related documents - 65.3% of the overall corpus - and 316 not slavery-related ones - 34.7% of the corpus.
-Using a 80/20 split, the Naive Bayes and logistic regression classifiers obtained accuracy, ...
+Using a 80/20 split, the Naive Bayes and logistic regression classifiers obtained accuracy, precision, recall, and F1 or almost 1; that is, both models obtained excellent performance results. However, this close-to-1 score may be dubious: it does not necessarily mean the models were able to adequately predict if the document was related to slavery or not. Indeed, the outcome is almost entirely affiliated with the publishing organization: out of 316 documents published by Anti Slavery International (ASI), 314 were coded as slavery related. In contrast, the amount of slavery-related documents reached a mere one document for CVT Blog or Save the Children. Too much noise linked to the organization characteristics were therefore included in the models and, as a result, both models are too heavily influenced by organization characteristics.
+I did not use SMOTE because the imbalance between the two classes remains acceptable and they are both sufficiently represented. Plus, the SMOTE data set would not solve the issue of source confounding; it would instead generate a synthetic data set that would possibly exacerbate the same source bias.
 
 *Question 3.* Which words are most predictive of a text being about slavery? Do they make substantive sense? Interpret. *(max. 500 words)* 
 
 ```{r}
-# Extract the logistic-regression coefficients selected by cross-validation.
-logit_coefficients <- coef(
+logit_coefficients <- coef( #create new object for logistic regression coefficient
   logit_model,
   s = "lambda.min"
 )
 
-# Convert the sparse coefficient matrix into a regular table.
-coefficient_table <- tibble(
-  feature = rownames(logit_coefficients),
-  coefficient = as.numeric(logit_coefficients)
+coefficient_table <- tibble( #create an object from logistic regression model
+  feature = rownames(logit_coefficients), #row names
+  coefficient = as.numeric(logit_coefficients) #
 )
 
-# Remove the intercept because it is not a word from the documents.
-coefficient_table <- coefficient_table %>%
-  filter(feature != "(Intercept)")
+coefficient_table <- coefficient_table %>% #add new characteristic to the object
+  filter(feature != "(Intercept)") #remove the intercept
 
-# Select the 20 strongest positive predictors of class 1.
-slavery_words <- coefficient_table %>%
-  filter(coefficient > 0) %>%
-  arrange(desc(coefficient)) %>%
-  slice_head(n = 20)
+slavery_words <- coefficient_table %>% #new object
+  filter(coefficient > 0) %>% #filter per coefficient
+  arrange(desc(coefficient)) %>% #arrange by descending order
+  slice_head(n = 20) #only take the 20 most strongly associated words
 
-# Display the words most strongly associated with slavery-related documents.
-slavery_words
+slavery_words #show most strongly associated words
 
-# Select the 20 strongest negative predictors of class 1.
-non_slavery_words <- coefficient_table %>%
-  filter(coefficient < 0) %>%
-  arrange(coefficient) %>%
-  slice_head(n = 20)
-
-# Display the words most strongly associated with non-slavery documents.
-non_slavery_words
-
-# Add labels describing the category predicted by each group of words.
-predictive_words <- bind_rows(
+predictive_words <- bind_rows( #new object
   slavery_words %>%
-    mutate(predicted_class = "About slavery"),
-  
-  non_slavery_words %>%
-    mutate(predicted_class = "Not about slavery")
+    mutate(predicted_class = "About slavery") #new column about slavery content
 )
 
-# Reorder the words according to the size of their coefficients.
 predictive_words <- predictive_words %>%
-  mutate(feature = reorder(feature, coefficient))
+  mutate(feature = reorder(feature, coefficient)) #arrange according to their coefficients
 
-# Plot the strongest positive and negative predictors.
-ggplot(
-  predictive_words,
+ggplot( #ggplot to visualize the results  
+  predictive_words, #predictive words variable
   aes(
-    x = feature,
-    y = coefficient,
-    fill = predicted_class
+    x = feature, #x axis
+    y = coefficient, #y axis
+    fill = predicted_class #interior of the bars
   )
 ) +
-  geom_col() +
-  coord_flip() +
+  geom_col() + #color
+  coord_flip() + 
   facet_wrap(
     ~ predicted_class,
     scales = "free_y"
   ) +
-  labs(
-    title = "Words Most Predictive of the Slavery Category",
-    x = NULL,
-    y = "Logistic-regression coefficient",
+  labs( #characteristics
+    title = "Words Most Predictive of the Slavery Category", #title
+    x = NULL, #x axis
+    y = "Logistic-regression coefficient", #y axis
     fill = "Predicted category"
   ) +
-  theme_minimal()
+  theme_minimal() #graph theme
 ```
 
 **Answer**
@@ -824,14 +805,17 @@ In the Fit Latent Dirichlet Allocation (LDA) part, the AI was used to assist wit
 Regarding this, I personally learned about the difficulties of choosing a K number without other methodologies. Even though this number is chosen based on an analysis of data generated by RStudio, it remains an arbitrary choice if it is not supported by further justification.   
 Overall, the use of AI was significantly useful for coding, interpretation, and academic writing. However, it is true that having access to this quick-to-use tool makes it difficult to retain concepts and statistical analyses in any depth. 
 
+As for exercise 4, I used gen AI to consolidate the R code that, from time to time, help me adding new functions to gain accuracy and refine the outcomes. GenAI may be useful for code consolidation because it advises new functions and/or improvements from the code seen in lab sessions. In it in the end possible to learn from genAI more possibilities that R has to offer.
+I, however, did not use GenAI for the result interpretations because genAI is here less powerful and relevant.
+
 # Acknowledgement of Group Work and Submission
 
 All group members must confirm in writing that they have reviewed and approved the complete final submission and agree to submit it as their collective work. Every group member must confirm below.
 
 | Name | Confirmation | Date |
 |:-----|:-------------|:-----|
-|      |              |      |
-|      |              |      |
+| Jonas Jaccard   |  yes | 15-11-26  |
+| Chiara Zanchetta|  yes | 15-11-26  |
 |      |              |      |
 |      |              |      |
 
