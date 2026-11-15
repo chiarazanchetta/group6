@@ -816,7 +816,7 @@ All group members must confirm in writing that they have reviewed and approved t
 |:-----|:-------------|:-----|
 | Jonas Jaccard   |  yes | 15-11-26  |
 | Chiara Zanchetta|  yes | 15-11-26  |
-|      |              |      |
+| Santiago Cavada     |   yes           | 15-11-26     |
 |      |              |      |
 
 
