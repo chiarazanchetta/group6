@@ -2,7 +2,7 @@
 title: "Group Assignment 3: Basic Webscaping"
 author:
   - "Student 1: Chiara Zanchetta"
-  - "Student 2: XXX"
+  - "Student 2: Jonas Jaccard"
   - "Student 3: Santiago Cavada
 
 date: "`r Sys.Date()`"
@@ -43,7 +43,17 @@ output:
 
 Describe in your own words what a robots.txt file is. Compare the robots.txt files of Bluesky, an American microblogging social media service and X (former Twitter). How scraping-friendly are these websites? Which one is safer to scrape? Justify your answer. *(max. 500 words)*
 
-**Answer:**
+**Answer:
+Robots.txt is an interface enshrines in every web page architecture (html and so on) that instructions to crawlers about where and how to crawl the website. That is, robots.txt offers an interface where viewers and bot can get info if they are granted or not access to collect data. As such, robots.txt provide a set of information about what's permitted to crawl, the website's policy towards web scraping and, more broadly, how scraper-friendly the website is. However, robots.txt does not block access or grant authorization per se.
+
+Comparing X and Bluesky is an interesting exercise because X (Twitter) used to be a major data provider for social sciences research. Back then, X was scraper-friendly but given its new ownership, a massive exit movement has been observed towards other platforms. As a result, Bluesky has emerged as the new micro-blogging social media service. Let's compare their respective web scraping policy.
+
+By using robots.txt, X/Twitter appears to be very scraper-unfriendly. Under X, almost all permissions are block, unless you are a Googlebot or Bingbot, both of which benefiting from larger access. Indeed, the answer provided by robots.txt "User-agent: * Disallow: /" (* stands for all crawlers; / stands for the entire site) proves that any scrapers will not be granted access. Furthermore, X/Twitter is blocking any other AI crawlers such as Facebook, Meta, and whatnot. Accordingly, X/Twitter can be viewed as very scraper-unfriendly.
+
+In contrast, Bluesky is literally the opposite: "User-Agent: * Allow: /": any crawlers can scrap the website. It thus offers way larger possibilities for web scraping than X/Twitter. Moreover, it states in black and white: "Hello Friends! If you are considering bulk or automated crawling, you may want to look into our protocol (API)". The least one can say is that Bluesky is much more welcoming. Nevertheless, they usher us towards their API if we intend to scrap in bulk and warns that permission to crawl is rate-limited. Given than many websites have relinquished their APIs (post-API age?), Bluesky can definitely be considered as more scraper-friendly.
+
+Bluesky finally appears to be safer to scrape than X/Twitter. One must not forget, however, than robots.txt does not certify that the scraping project is safe: terms of service, nature of the date, and so on must be checked, too.
+
 
 # Exercise 2
 
