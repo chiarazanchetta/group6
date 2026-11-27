@@ -33,7 +33,9 @@ output:
 
 ```{r}
 # install and load all used packages and libraries here!
-
+install.packages ("rvest", "httr")
+library(rvest)
+library(httr)
 
 # remember to control randomness
 
@@ -127,8 +129,7 @@ bow("https://www.cvt.org", user_agent = "your name, email, and why you are doing
 **Question 1.** Are you allowed to scrape data from the CVT website? Can you republish the full texts? Explain in detail how you checked this and which parts of the website are or are not allowed to be scraped. In your answer, consider at least: (1) the `robots.txt` file AND; (2) the privacy policy and any terms of use AND; (3) the copyright notice in the footer of the website *(max. 500 words)*.
 
 *Answer*:
-In this case we have academic purposes, that is why scraping the CVT website for the "Expert Voices" section is technically permitted but is very important to have in mind that is contractually limited to personal, non-commercial use. Also, we have that academical 
-Republishing the full texts is explicitly prohibited without prior written permission. This conclusion was reached by examining three layers of the website: the robots.txt file, the Terms of Service together with the Privacy Policy, and the copyright notice in the footer. 
+In this case we have academic purposes, that is why scraping the CVT website for the "Expert Voices" section is technically permitted but is very important to have in mind that is contractually limited to personal, non-commercial use. Republishing the full texts is explicitly prohibited without prior written permission. This conclusion was reached by examining three layers of the website: the robots.txt file, the Terms of Service together with the Privacy Policy, and the copyright notice in the footer. 
 
 Let’s analyse the three main elements of the question in detail: 
 
@@ -183,9 +184,6 @@ page = read_html()
 name = page %>% html_nodes("") %>% html_text(trim = )
 
 name
-
-```library(rvest)
-library(httr)
 
 url <- "https://www.cvt.org/article-categories/expert-voices/"
 ua  <- "CVT-ExpertVoices-Scraper/1.0 (contact: your_email@example.com)"
@@ -274,10 +272,6 @@ cvt$text = sapply(cvt$_, _)
 ```
 
 ```{r}
-# display your scraped dataset here
-library(rvest)
-
-library(httr)
 
 # Define the base URL for the Expert Voices category (without the page number)
 base <- "https://www.cvt.org/article-categories/expert-voices"
@@ -293,12 +287,9 @@ all_cats   <- c()   # Vector to store categories (always "Expert Voices" here)
 
 # Loop over the first three pages (i = 1, 2, 3)
 for (i in 1:3) {
-  
-  # If we are on the first page, use the base URL directly
-  if (i == 1) {
+  if (i == 1) { # If we are on the first page, use the base URL directly
     page <- read_html(base)                                    # Download the HTML of page 1
-  } else {
-    # For pages 2 and 3, construct the URL using the pagination pattern "/page/N/"
+  } else {  # For pages 2 and 3, construct the URL using the pagination pattern "/page/N/"
     page <- read_html(paste0(base, "/page/", i, "/"))          # Download the HTML of page i
   }
   
@@ -329,11 +320,7 @@ for (i in 1:3) {
 
 # If any date is missing (NULL or empty), replace it with NA
 all_dates[all_dates == "" | is.na(all_dates)] <- NA            # Fill missing dates with NA
-
-# If any link is missing (NULL or empty), replace it with NA
 all_links[all_links == "" | is.na(all_links)] <- NA            # Fill missing URLs with NA
-
-# If any title is missing (NULL or empty), replace it with NA
 all_names[all_names == "" | is.na(all_names)] <- NA            # Fill missing titles with NA
 
 # Create the final data frame with the four required columns
@@ -345,20 +332,16 @@ cvt <- data.frame(
   stringsAsFactors = FALSE                                     # Keep character columns as strings, not factors
 )
 
-# Display the first few rows of the data frame to verify the result
-head(cvt)                                                      # Print the first 6 rows of the data frame
-
-# Save the data frame to a CSV file 
+head(cvt)                                                      # Print the first 6 rows of the data frame 
 write.csv(cvt, "expert_voices_articles.csv", row.names = FALSE) # Write the data frame to a CSV file
-
 ```
 
 **Question 5. ** Some CVT articles describe the experiences of torture survivors. Imagine you wanted to scrape the full text of all such articles for a text analysis project. Which ethical and legal issues would you need to consider? How would you proceed? Would you scrape or not? *(max. 500 words)*
 
 **Answer:**
-In my personal opinion, I would not conduct research related to the experiences of torture survivors, as I do not believe I possess the tools or the knowledge to appropriately address such an issue. Furthermore, I consider this an extremely sensitive subject; in my view, one must always obtain permission before conducting any quantitative or qualitative analysis of such sources. Specifically, this requires securing written or verbal consent from both the relevant organization and the victims themselves.
+I consider this an extremely sensitive subject; in my view, one must always obtain permission before conducting any quantitative or qualitative analysis of such sources. Specifically, this requires securing written or verbal consent from both the relevant organization and the victims themselves.
 That said, regarding the ethical and legal considerations: obtaining a signed consent form—from the organization and, if possible, the victims—along with a rigorous process for fully anonymizing all data, is essential. Moreover, one must exercise extreme caution when handling the data (for instance, being careful with the use of artificial intelligence tools or external storage devices). These measures are fundamental to carrying out any such research.
-Finally, regarding the specific act of web scraping: I personally would not do it—especially given that I lack a clear research approach or a robust theoretical and methodological framework to justify performing such an operation on information as sensitive as this. 
+Finally, regarding the specific act of web scraping: I personally would not do it, especially given that I lack a clear research approach or a robust theoretical and methodological framework to justify performing such an operation on information as sensitive as this. 
 
 **NOTE: Instead of knitting your .Rmd file, run all code chunks and then save your R environment by running the chunk below. Submit the resulting environment_GROUP_X.rds file together with your .Rmd file.** 
 
