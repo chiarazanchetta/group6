@@ -3,7 +3,7 @@ title: "Group Assignment 3: Basic Webscaping"
 author:
   - "Student 1: Chiara Zanchetta"
   - "Student 2: Jonas Jaccard"
-  - "Student 3: Santiago Cavada
+  - "Student 3: Santiago Cavada"
 
 date: "`r Sys.Date()`"
 output:
