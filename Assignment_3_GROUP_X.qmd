@@ -3,7 +3,7 @@ title: "Group Assignment 3: Basic Webscaping"
 author:
   - "Student 1: Chiara Zanchetta"
   - "Student 2: XXX"
-  - "Student 3: XXX"
+  - "Student 3: Santiago Cavada
 
 date: "`r Sys.Date()`"
 output:
@@ -117,6 +117,16 @@ bow("https://www.cvt.org", user_agent = "your name, email, and why you are doing
 **Question 1.** Are you allowed to scrape data from the CVT website? Can you republish the full texts? Explain in detail how you checked this and which parts of the website are or are not allowed to be scraped. In your answer, consider at least: (1) the `robots.txt` file AND; (2) the privacy policy and any terms of use AND; (3) the copyright notice in the footer of the website *(max. 500 words)*.
 
 *Answer*:
+In this case we have academic purposes, that is why scraping the CVT website for the "Expert Voices" section is technically permitted but is very important to have in mind that is contractually limited to personal, non-commercial use. Also, we have that academical 
+Republishing the full texts is explicitly prohibited without prior written permission. This conclusion was reached by examining three layers of the website: the robots.txt file, the Terms of Service together with the Privacy Policy, and the copyright notice in the footer. 
+
+Let’s analyse the three main elements of the question in detail: 
+
+Firstly, the robotx.txt file it does not block the "Expert Voices" section (paths like /article-categories/ and /articles/ are allowed). However, it does block the majority of the other areas, including /blog/, /news-events/, /content/, and /staff-type. 
+
+Secondly, The Terms of Service are the key document. They state: "You may view, download, and print content solely for your personal, non-commercial use. Any other use—including reproduction, distribution, or publication—without prior written permission is prohibited." This means scraping for your own analysis is fine, but republishing the full texts is not allowed.
+
+Thirdly, the footer says "© 2026 The Center for Victims of Torture. All rights reserved." This confirms that the content is copyrighted and cannot be redistributed without permission.
 
 **Question 2.** Explain in your own words what the function does and comment every single line with #. *(max. 300 words)*.
 
@@ -133,6 +143,24 @@ get_text = function(blog_post_link){
 ```
 
 *Answer*:
+get_text = function(blog_post_link){   # Define a function named get_text that takes one argument: the URL of a blog post
+
+  Sys.sleep(12)                        # Pause execution for 12 seconds to be polite to the server and avoid rate-limiting
+
+  blog_post_page = read_html(blog_post_link)  # Download the HTML of the given URL and store it as an XML/HTML document
+
+  blog_post_text = blog_post_page %>%  # Start a pipeline with the downloaded HTML page and assign the final result to blog_post_text
+
+    html_nodes("p") %>%                # Select every <p> (paragraph) element in the page, ignoring other tags like headings or images
+
+    html_text(trim = TRUE) %>%         # Extract the plain text from each selected paragraph and remove leading/trailing whitespace
+
+    paste(collapse = " ")              # Concatenate all paragraph texts into a single string, separated by a single space
+
+  return(blog_post_text)               # Return the final combined text string as the function's output
+}                                      # Close the function definition
+
+The function is a minimal, ethical scraper: it respects the server with a 12-second delay, parses the HTML, keeps only paragraph content, strips extra whitespace, and merges everything into one clean text string. It does not store metadata (author, date, title) and does not handle pagination—it works on a single already-known URL.
 
 **Question 3.** Scrape the titles of the articles on the first page of the *Expert Voices* category: <https://www.cvt.org/article-categories/expert-voices/>. Comment every single line with #.
 
@@ -146,7 +174,69 @@ name = page %>% html_nodes("") %>% html_text(trim = )
 
 name
 
-```
+```library(rvest)
+library(httr)
+
+url <- "https://www.cvt.org/article-categories/expert-voices/"
+ua  <- "CVT-ExpertVoices-Scraper/1.0 (contact: your_email@example.com)"
+
+# Ethical element
+Sys.sleep(12)
+page <- read_html(GET(url, user_agent(ua)))
+
+# Extract every link of the articles inside <article>
+links <- page %>% html_elements("article a[href*='/articles/']")
+hrefs <- html_attr(links, "href")
+texts <- html_text2(links) %>% trimws()
+
+# Build data.frame
+df <- data.frame(
+  href  = hrefs,
+  title = texts,
+  stringsAsFactors = FALSE
+)
+
+# Remove everything without text 
+df <- df[nzchar(df$title), ]
+
+#Duplicated for Hypertext Reference
+df <- df[!duplicated(df$href), ]
+
+# Remove infromation that is not needed 
+basura <- c("Navigation", "Menu", "Home", "Next", "Previous",
+            "Read more", "Leer más", "Siguiente", "Anterior")
+df <- df[!tolower(df$title) %in% tolower(basura), ]
+df <- df[!grepl("^CVT [A-Z][a-z]+$", df$title), ]
+
+# reindex rows
+rownames(df) <- NULL
+
+# See the results
+cat("Títulos únicos encontrados:", nrow(df), "\n\n")
+print(df)
+
+# Save the titles as vectors
+titles <- df$title
+print(titles)
+
+# Save as CSV
+write.csv(df, "expert_voices_titles.csv", row.names = FALSE)
+cat("\nGuardado en expert_voices_titles.csv\n")
+
+[1] "CVT Ethiopia on Navigating the Complexities of Sexual Violence, Transactional Sex and Forced Migration"
+ [2] "Toward UDHR 100: How Do We Reduce Global Displacement and Uphold Human Rights?"                        
+ [3] "Being Raised by a Torture Victim: How Trauma Can Impact Future Generations"                            
+ [4] "An Ending to Great Work, Room for Even More: CVT Ethiopia-Amhara's Alemwach Site Closure"              
+ [5] "They’re Here for Me"                                                                                   
+ [6] "The Cultural Side of Physical Therapy"                                                                 
+ [7] "Honoring Survivors of Torture on 26 June"                                                              
+ [8] "CVT Telehealth Services Adapt and Expand Across the MENA Region"                                       
+ [9] "How to Cope in the Aftermath of Violence and Crisis"                                                   
+[10] "What it Means to the World When the U.S. Steps Away from Human Rights"                                 
+[11] "The Surge is Not Over: ICE Must Leave Minnesota"                                                       
+[12] "Torture Survivors Living in Minnesota Face ICE"                                                        
+[13] "Mental Health is a Human Right: CVT’s Afghan Projects Bring Social Connection and Healing"             
+[14] "A Legacy of Internships That Support Trauma Healing" 
 
 **Question 4.**  Scrape the *title*, *publication date*, *category* and *URL* of all articles on the first **three** pages of *Expert Voices* by filling out blanks (_). Make one dataframe including all four features. If some entries are missing, fill in with NAs. Hint: look at how the URL changes (<https://www.cvt.org/article-categories/expert-voices/>) when you go to page 1, 2 and page 3, etc. Comment every single line with #.
 
@@ -175,13 +265,90 @@ cvt$text = sapply(cvt$_, _)
 
 ```{r}
 # display your scraped dataset here
+library(rvest)
+
+library(httr)
+
+# Define the base URL for the Expert Voices category (without the page number)
+base <- "https://www.cvt.org/article-categories/expert-voices"
+
+# Define a descriptive User-Agent to identify the scraper and contact information
+ua <- "CVT-ExpertVoices-Scraper/1.0 (contact: scavada28@gmail.com)"
+
+# Create empty vectors to store the scraped data across all pages
+all_names  <- c()   # Vector to store article titles
+all_links  <- c()   # Vector to store article URLs
+all_dates  <- c()   # Vector to store publication dates
+all_cats   <- c()   # Vector to store categories (always "Expert Voices" here)
+
+# Loop over the first three pages (i = 1, 2, 3)
+for (i in 1:3) {
+  
+  # If we are on the first page, use the base URL directly
+  if (i == 1) {
+    page <- read_html(base)                                    # Download the HTML of page 1
+  } else {
+    # For pages 2 and 3, construct the URL using the pagination pattern "/page/N/"
+    page <- read_html(paste0(base, "/page/", i, "/"))          # Download the HTML of page i
+  }
+  
+  # Wait 12 seconds between requests to respect the server (ethical scraping)
+  Sys.sleep(12)                                                # Pause execution to avoid overloading the server
+  
+  # Select all article nodes on the current page (each article is inside an <article> tag)
+  nodes <- page %>% html_nodes("article")                      # Extract all <article> elements
+  
+  # Extract the title text from each article node (the title is inside the first <a> tag)
+  names_page <- nodes %>% html_text(trim = TRUE)               # Get the visible text of each article node
+  
+  # Extract the URL from each article node (the href attribute of the first <a> tag)
+  links_page <- nodes %>% html_attr("href")                    # Get the href attribute of each article node
+  
+  # Extract the publication date from each article node (look for a <time> tag)
+  dates_page <- nodes %>% html_node("time") %>% html_text(trim = TRUE) # Find the first <time> element inside each article
+  
+  # Assign the category "Expert Voices" to every article on these pages
+  cats_page <- rep("Expert Voices", length(names_page))        # Repeat the category string for each article
+  
+  # Append the data from the current page to the global vectors
+  all_names  <- c(all_names,  names_page)                      # Add titles from this page
+  all_links  <- c(all_links,  links_page)                      # Add URLs from this page
+  all_dates  <- c(all_dates,  dates_page)                      # Add dates from this page
+  all_cats   <- c(all_cats,   cats_page)                       # Add categories from this page
+}
+
+# If any date is missing (NULL or empty), replace it with NA
+all_dates[all_dates == "" | is.na(all_dates)] <- NA            # Fill missing dates with NA
+
+# If any link is missing (NULL or empty), replace it with NA
+all_links[all_links == "" | is.na(all_links)] <- NA            # Fill missing URLs with NA
+
+# If any title is missing (NULL or empty), replace it with NA
+all_names[all_names == "" | is.na(all_names)] <- NA            # Fill missing titles with NA
+
+# Create the final data frame with the four required columns
+cvt <- data.frame(
+  name     = all_names,                                        # Column with article titles
+  date     = all_dates,                                        # Column with publication dates
+  category = all_cats,                                         # Column with the category (always "Expert Voices")
+  link     = all_links,                                        # Column with article URLs
+  stringsAsFactors = FALSE                                     # Keep character columns as strings, not factors
+)
+
+# Display the first few rows of the data frame to verify the result
+head(cvt)                                                      # Print the first 6 rows of the data frame
+
+# Save the data frame to a CSV file 
+write.csv(cvt, "expert_voices_articles.csv", row.names = FALSE) # Write the data frame to a CSV file
 
 ```
-
 
 **Question 5. ** Some CVT articles describe the experiences of torture survivors. Imagine you wanted to scrape the full text of all such articles for a text analysis project. Which ethical and legal issues would you need to consider? How would you proceed? Would you scrape or not? *(max. 500 words)*
 
 **Answer:**
+In my personal opinion, I would not conduct research related to the experiences of torture survivors, as I do not believe I possess the tools or the knowledge to appropriately address such an issue. Furthermore, I consider this an extremely sensitive subject; in my view, one must always obtain permission before conducting any quantitative or qualitative analysis of such sources. Specifically, this requires securing written or verbal consent from both the relevant organization and the victims themselves.
+That said, regarding the ethical and legal considerations: obtaining a signed consent form—from the organization and, if possible, the victims—along with a rigorous process for fully anonymizing all data, is essential. Moreover, one must exercise extreme caution when handling the data (for instance, being careful with the use of artificial intelligence tools or external storage devices). These measures are fundamental to carrying out any such research.
+Finally, regarding the specific act of web scraping: I personally would not do it—especially given that I lack a clear research approach or a robust theoretical and methodological framework to justify performing such an operation on information as sensitive as this. 
 
 **NOTE: Instead of knitting your .Rmd file, run all code chunks and then save your R environment by running the chunk below. Submit the resulting environment_GROUP_X.rds file together with your .Rmd file.** 
 
@@ -196,6 +363,10 @@ saveRDS(mget(ls()), "environment_GROUP_X.rds") # CHANGE YOUR GROUP NUMBER!
 If you have used GenAI for this assignment, describe in detail how you used it. Evaluate yourselves: What have you learned using it? Was it useful? How? Reflect. *(max. 700 words)*
 
 **Answer:**
+
+
+In the case of the exercise 3, AI was used to assist the coding in r and understand step by a step the process of scraping a web. Moreover, it was an assitant to do the writing in a more academical and cohesive way possible. I personally learned that Web Scraping can be done in different ways, and it is possible to do almost everythinh by R studio and without the inspection tool and his console. 
+
 
 # Acknowledgement of Group Work and Submission
 
